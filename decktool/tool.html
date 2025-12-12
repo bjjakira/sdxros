@@ -703,6 +703,46 @@
         let cardData = {};
         let draggedCard = null;
         let leaderDamages = [0, 0, 0, 0];
+        const CARD_IMAGE_BASE_URL = 'https://raw.githubusercontent.com/bjjakira/sdxros/ae03518a9b8cef96d46f4b9e957bff9a61d8f494/cards/';
+        const CARD_IMAGE_LIST_URL = 'https://api.github.com/repos/bjjakira/sdxros/contents/cards?ref=ae03518a9b8cef96d46f4b9e957bff9a61d8f494';
+        let cardImageMap = {};
+        let cardImageListPromise = null;
+
+        // GitHub上のcardsディレクトリからファイル一覧を取得してID→ファイル名のマップを構築
+        function ensureCardImageList() {
+            if (!cardImageListPromise) {
+                cardImageListPromise = fetch(CARD_IMAGE_LIST_URL)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('カード画像リストの取得に失敗しました');
+                        }
+                        return response.json();
+                    })
+                    .then(files => {
+                        files.forEach(file => {
+                            if (!file || file.type !== 'file' || !file.name) {
+                                return;
+                            }
+                            const prefix = (file.name.split('_')[0] || '').trim();
+                            if (prefix && !cardImageMap[prefix]) {
+                                cardImageMap[prefix] = file.download_url || `${CARD_IMAGE_BASE_URL}${encodeURIComponent(file.name)}`;
+                            }
+                        });
+                    })
+                    .catch(error => {
+                        console.error('カード画像リストの読み込みに失敗しました:', error);
+                    });
+            }
+            return cardImageListPromise;
+        }
+
+        function getCardImageUrl(cardId) {
+            const normalizedId = (cardId || '').trim();
+            if (!normalizedId) {
+                return '';
+            }
+            return cardImageMap[normalizedId] || `${CARD_IMAGE_BASE_URL}${encodeURIComponent(normalizedId)}.png`;
+        }
 
         // PP管理
         function changePP(delta) {
@@ -728,11 +768,12 @@
         }
 
         // デッキ読み込み
-        function loadDeck() {
+        async function loadDeck() {
             const input = document.getElementById('deckDataInput').value;
             try {
                 const data = JSON.parse(input);
                 cardData = data.deck;
+                await ensureCardImageList();
                 
                 // リーダーカードを配置
                 const leaderArea = document.getElementById('leader');
@@ -855,7 +896,7 @@
             
             if (card.dataset.faceUp === 'true') {
                 const img = document.createElement('img');
-                img.src = `https://raw.githubusercontent.com/ma3pyon-commits/XrossStarsDeck/refs/heads/main/${card.dataset.cardId}.png`;
+                img.src = getCardImageUrl(card.dataset.cardId);
                 preview.innerHTML = '';
                 preview.appendChild(img);
                 preview.style.display = 'block';
@@ -926,7 +967,7 @@
             
             if (faceUp) {
                 const img = document.createElement('img');
-                img.src = `https://raw.githubusercontent.com/ma3pyon-commits/XrossStarsDeck/refs/heads/main/${cardId}.png`;
+                img.src = getCardImageUrl(cardId);
                 img.alt = cardId;
                 card.innerHTML = '';
                 card.appendChild(img);
@@ -1208,7 +1249,7 @@
                         this.dataset.faceUp = !isFaceUp;
                         if (!isFaceUp) {
                             const img = document.createElement('img');
-                            img.src = `https://raw.githubusercontent.com/ma3pyon-commits/XrossStarsDeck/refs/heads/main/${cardId}.png`;
+                            img.src = getCardImageUrl(cardId);
                             img.alt = cardId;
                             this.innerHTML = '';
                             this.appendChild(img);
@@ -1249,7 +1290,7 @@
                         this.dataset.faceUp = !isFaceUp;
                         if (!isFaceUp) {
                             const img = document.createElement('img');
-                            img.src = `https://raw.githubusercontent.com/ma3pyon-commits/XrossStarsDeck/refs/heads/main/${this.dataset.cardId}.png`;
+                            img.src = getCardImageUrl(this.dataset.cardId);
                             img.alt = this.dataset.cardId;
                             this.innerHTML = '';
                             this.appendChild(img);
@@ -1321,7 +1362,7 @@
                         
                         // カード表示を更新
                         const img = document.createElement('img');
-                        img.src = `https://raw.githubusercontent.com/ma3pyon-commits/XrossStarsDeck/refs/heads/main/${originalCard.dataset.cardId}.png`;
+                        img.src = getCardImageUrl(originalCard.dataset.cardId);
                         img.alt = originalCard.dataset.cardId;
                         card.appendChild(img);
                         
