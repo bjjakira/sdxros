@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deck JSON Generator</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="card">
+        <h1>Xross Stars デッキ JSON 変換</h1>
+        <p>
+          デッキIDを入力すると
+          <code>https://api.xross-stars.com/v1/decks/{value}</code>
+          にリクエストし、LEADER / MAIN / TACTICS の枚数をまとめたJSONを出力します。
+        </p>
+        <form id="deck-form">
+          <label for="deck-id">デッキID</label>
+          <input
+            id="deck-id"
+            name="deck-id"
+            type="text"
+            placeholder="7dd4461d-b331-4532-9e7c-acf3dbcc60d0"
+            required
+          />
+          <button type="submit">取得して変換</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card">
+        <header class="output-header">
+          <h2>生成されたJSON</h2>
+          <button id="copy-json" type="button">コピー</button>
+        </header>
+        <pre id="output" class="output" aria-live="polite">{}</pre>
+      </section>
+    </main>
+
+    <script src="script.js" defer></script>
+  </body>
+</html>
